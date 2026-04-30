@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cortexia AI DeepScan — Premium Deepfake Detection</title>
+  <meta name="description" content="State-of-the-art AI Video and Image Deepfake Detection.">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+  <!-- Aurora Background Effects -->
+  <div class="aurora-bg"></div>
+  <div class="aurora-blob blob-1"></div>
+  <div class="aurora-blob blob-2"></div>
+  <div class="aurora-blob blob-3"></div>
+  <div class="noise-overlay"></div>
+
+  <div class="app-container">
+
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo-container">
+        <div class="logo-mark"><span class="logo-icon">⬡</span></div>
+        <div class="logo-text-wrapper">
+          <h1 class="logo-title"> Cortexia DeepScan</h1>
+          <span class="logo-subtitle">Neural Verification Engine</span>
+        </div>
+      </div>
+      <div class="header-status">
+        <span class="status-dot"></span> System Online
+      </div>
+    </header>
+
+    {% if not model_loaded %}
+    <div class="banner-warn">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+        <path d="M12 9v4" />
+        <path d="M12 17h.01" />
+      </svg>
+      <div>
+        <strong>Warning: Model Not Loaded!</strong><br>
+        Could not find deepfake_model.pth. Please train the model and restart.
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Split Dashboard Layout -->
+    <main class="main-dashboard">
+
+      <!-- Left Column: Upload & Actions -->
+      <section class="upload-section glass-panel">
+
+        <!-- Drop Zone -->
+        <div class="upload-card" id="upload-card">
+          <div class="upload-zone" id="drop-zone">
+            <input type="file" id="file-input" accept="image/*,video/*" class="hidden">
+            <div class="upload-icon-ring">
+              <svg class="upload-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+              </svg>
+            </div>
+            <h2 class="upload-title">Initialize Scan</h2>
+            <p class="upload-subtitle">Drag & drop media or click to browse</p>
+            <button class="btn btn-secondary" id="browse-btn">Select File</button>
+          </div>
+
+          <!-- Preview Area (Hidden) -->
+          <div class="preview-container hidden" id="preview-area">
+            <div class="media-preview-box" id="preview-box"></div>
+            <div class="file-meta" id="file-info"></div>
+            <div class="action-buttons">
+              <button class="btn btn-secondary" id="clear-btn">Reset</button>
+              <button class="btn btn-primary" id="analyze-btn">
+                <span>Run Analysis</span>
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3">
+                  </path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Loading Overlay (Hidden) -->
+        <div class="loading-overlay hidden" id="loading-overlay">
+          <div class="loader-core">
+            <div class="loader-ring"></div>
+            <div class="loader-ring"></div>
+            <div class="loader-ring"></div>
+          </div>
+          <h3 class="loading-text" id="loading-text">Processing...</h3>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Results (Hidden initially) -->
+      <section class="results-section hidden" id="results-section">
+
+        <!-- Primary Verdict Card -->
+        <div class="glass-panel verdict-header stagger-1">
+          <div class="verdict-badge" id="v-badge"></div>
+          <h2 class="verdict-title" id="v-title"></h2>
+          <p class="verdict-subtitle" id="v-sub"></p>
+        </div>
+
+        <!-- Score Grid -->
+        <div class="score-grid stagger-2" id="score-grid-container">
+
+          <!-- Risk Score -->
+          <div class="glass-panel score-card">
+            <h3 class="score-card-title">Deepfake Risk Score</h3>
+            <div class="risk-gauge-container">
+              <div class="risk-value-wrap">
+                <span class="risk-val" id="risk-val">0</span>
+                <span class="risk-max">/100</span>
+              </div>
+              <div class="risk-label" id="risk-label">Analyzing</div>
+            </div>
+          </div>
+
+          <!-- Probabilities -->
+          <div class="glass-panel score-card">
+            <h3 class="score-card-title">Confidence Metrics</h3>
+            <div class="prob-bars">
+              <div class="prob-item">
+                <div class="prob-header">
+                  <span class="prob-label">Fake Likelihood</span>
+                  <span class="prob-pct fake" id="prob-f-val">0%</span>
+                </div>
+                <div class="prob-track">
+                  <div class="prob-fill fake" id="prob-f-fill"></div>
+                </div>
+              </div>
+              <div class="prob-item">
+                <div class="prob-header">
+                  <span class="prob-label">Authentic Likelihood</span>
+                  <span class="prob-pct real" id="prob-r-val">0%</span>
+                </div>
+                <div class="prob-track">
+                  <div class="prob-fill real" id="prob-r-fill"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quantitative Stats (Video Only) -->
+        <div class="glass-panel detail-card stagger-3 hidden" id="stats-panel">
+          <div class="stats-row" id="stats-row-content"></div>
+        </div>
+
+        <!-- Detailed Analysis Layout -->
+        <div class="analysis-grid stagger-4">
+
+          <!-- AI Logic -->
+          <div class="glass-panel detail-card">
+            <div class="detail-header">
+              <div class="detail-icon">⚡</div>
+              <h3 class="detail-title">Neural Assessment Logic</h3>
+            </div>
+            <ul class="logic-list" id="logic-list"></ul>
+          </div>
+
+          <!-- Heatmap -->
+          <div class="glass-panel detail-card hidden" id="heatmap-panel">
+            <div class="detail-header">
+              <div class="detail-icon">👁</div>
+              <h3 class="detail-title">Grad-CAM Focus Map</h3>
+            </div>
+            <div class="heatmap-wrap">
+              <img src="" id="heatmap-img" class="heatmap-img" alt="AI Focus">
+            </div>
+          </div>
+
+          <!-- Face Consistency (Video) -->
+          <div class="glass-panel detail-card hidden" id="fc-panel">
+            <div class="detail-header">
+              <div class="detail-icon">🎭</div>
+              <h3 class="detail-title">Facial Geometry Consistency</h3>
+            </div>
+            <div class="fc-layout">
+              <div class="fc-score" id="fc-val">0.0</div>
+              <div class="fc-info">
+                <div class="fc-status" id="fc-status">Unknown</div>
+                <div class="fc-desc">Baseline expected: 0.8+</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Multi-Model Consensus -->
+          <div class="glass-panel detail-card hidden" id="mm-panel">
+            <div class="detail-header">
+              <div class="detail-icon">🌐</div>
+              <h3 class="detail-title">Ensemble Verification</h3>
+            </div>
+            <div class="mm-list" id="mm-list"></div>
+          </div>
+
+        </div>
+
+        <!-- Suspicious Frames (Video) -->
+        <div class="glass-panel detail-card stagger-4 hidden" id="susp-panel">
+          <div class="detail-header">
+            <div class="detail-icon">⚠️</div>
+            <h3 class="detail-title">Detected Artifact Frames</h3>
+          </div>
+          <div class="suspicious-gallery" id="susp-gallery"></div>
+        </div>
+
+        <!-- Timeline & Chart (Video) -->
+        <div class="analysis-grid stagger-4 hidden" id="video-visuals-panel">
+          <!-- Timeline -->
+          <div class="glass-panel detail-card">
+            <div class="detail-header">
+              <div class="detail-icon">⏱</div>
+              <h3 class="detail-title">Interactive Frame Timeline</h3>
+            </div>
+            <div class="timeline-viewer-box">
+              <img src="" id="t-img">
+              <div class="timeline-overlay" id="t-overlay">Select Frame</div>
+            </div>
+            <div class="timeline-strip" id="t-strip"></div>
+          </div>
+
+          <!-- Chart -->
+          <div class="glass-panel detail-card">
+            <div class="detail-header">
+              <div class="detail-icon">📊</div>
+              <h3 class="detail-title">Frame Distribution</h3>
+            </div>
+            <div class="chart-container">
+              <canvas id="f-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Row -->
+        <div class="action-buttons stagger-4" style="margin-top: 1rem;">
+          <button class="btn btn-secondary" id="again-btn">Scan Another</button>
+          <button class="btn btn-action" id="report-btn">
+            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+            </svg>
+            Download Report
+          </button>
+        </div>
+
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      Cortexia Ai DeepScan Research Edition &nbsp;|&nbsp; Powered by Cortexia Architecture
+    </footer>
+
+  </div>
+
+  <script src="/static/script.js"></script>
+</body>
+
+</html>
